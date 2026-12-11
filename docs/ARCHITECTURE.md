@@ -1,38 +1,43 @@
-# Arquitectura inicial
+# Arquitectura · MODIS AI 0.2.0
 
 ```text
-┌────────────────────── PWA (Fase 1) ────────────────────────┐
-│ UI (HTML/CSS) → Coordinador de conversación (app.js)       │
-│                           ├→ Hybrid Router (router.js)     │
-│                           │    └→ reglas locales reales     │
-│                           └→ Memory Core (storage.js)      │
-│                                └→ localStorage del browser │
-│ Service Worker → cachea solo el shell estático             │
-└───────────────────────────────────────────────────────────┘
-             futuro: APIs nativas / conector HTTPS
+┌────────────────────── PWA ──────────────────────────────────────┐
+│ UI (HTML/CSS) ──→ Conversation Controller (app.js)               │
+│                     ├→ Hybrid Router (hybrid-router.js)          │
+│                     │    ├→ reglas deterministas (router.js)     │
+│                     │    └→ HTTPS opt-in → Server Connector      │
+│                     ├→ Action Engine (actions.js) → tareas       │
+│                     └→ Memory Core (storage.js) → localStorage   │
+│ Service Worker → cachea solo el shell estático                    │
+└───────────────────────────────────────────────────────────────────┘
+             futuro: app iOS / SQLite protegida / Keychain
 ```
 
-## Contratos de módulos previstos
+## Módulos actuales
 
-- **User Interface:** representación, navegación y accesibilidad; sin credenciales.
-- **AI Core:** contrato común `respond(request, context) -> response, usage, model`; enchufable por configuración.
-- **Hybrid Router:** considera conectividad, sensibilidad, latencia, complejidad y disponibilidad de modelo. En esta versión ejecuta solo reglas locales deterministas.
-- **Memory Core:** operaciones `remember`, `search`, `list`, `forget`; hoy usa almacenamiento web no cifrado. Portar a SQLite local cifrado/keychain para el cliente nativo.
-- **Wake Word Engine:** interfaz futura `start`, `stop`, `phrase`, `permissionState`. No implementada por el navegador; el valor se guarda como preferencia.
-- **Voice Engine / Speech Recognition / Speech Synthesis:** dictado web manual y síntesis opcional de pantalla abierta; AVAudioEngine/Speech/AVSpeechSynthesizer pendientes de implementación y validación nativa.
-- **Action Engine:** registro de herramientas con esquema, permiso por acción, confirmación y registro de auditoría. Sin herramientas ejecutables todavía.
-- **Security Core:** mínimo privilegio y secretos fuera del código. No guardar tokens de servidor en localStorage.
-- **Server Connector:** cliente futuro HTTPS/WebSocket con TLS, timeout, límites, autenticación en Keychain e interruptor remoto.
-- **Settings Manager:** ajustes persistidos; exportación/migración pendiente.
+- **User Interface:** representación, navegación adaptable y controles accesibles; genera texto con `textContent` para contenido dinámico.
+- **AI Core:** contrato aún no implementado como paquete independiente. Las funciones locales son deterministas; el endpoint externo responde mediante esquema OpenAI-compatible.
+- **Hybrid Router:** usa local por omisión. Solo elige remoto si hay conexión, endpoint configurado, interruptor explícito activo y petición clasificada como compleja. No envía memoria como objeto independiente. El historial reciente puede contener información personal.
+- **Memory Core:** `remember`, captura de conversación, `list`, búsqueda lexical y `forget`. Hoy está en localStorage sin cifrar; SQLite protegido y búsqueda contextual semántica quedan pendientes.
+- **Wake Word Engine:** la frase se guarda en ajustes y se puede probar con una captura de voz puntual. No detecta continuamente y no se ejecuta en segundo plano.
+- **Voice / Speech:** dictado web activado por el usuario y síntesis opcional durante el uso en primer plano. No se garantiza reconocimiento local.
+- **Action Engine:** tareas locales con alta, finalización, reapertura y eliminación con confirmación. No hay acceso a archivos del sistema, aplicaciones ni acciones externas.
+- **Security Core:** CSP básica, validación de HTTPS, token remoto efímero en memoria y confirmación al importar o borrar. No sustituye una auditoría ni el almacenamiento cifrado.
+- **Server Connector:** `POST /v1/chat/completions`, timeout de 30 s, token bearer opcional, salida validada, sin credenciales persistidas. El servidor debe permitir CORS solo desde el origen del frontend y servir HTTPS válido.
+- **Settings Manager:** frase, voz y endpoint/modelo con consentimiento persistente; token remoto solo en memoria de la pestaña.
+
+## Límites
+
+- `localStorage` almacena texto legible en el perfil del navegador. La copia JSON es legible y debe tratarse como dato privado.
+- El token remoto permanece en memoria de la pestaña mientras no se elimine o recargue; no se guarda en localStorage, archivos ni git.
+- La petición remota puede incluir hasta 12 mensajes recientes para continuidad. La memoria no se adjunta automáticamente, aunque el propio historial puede contener datos personales.
+- El servidor debe tener un nombre de modelo válido y CORS compatible. No se ha configurado ni verificado un servidor físico en este proyecto.
+- El workflow de Pages está en el repo. El despliegue depende de que GitHub Actions/Pages estén habilitados para el repositorio y de que el workflow complete.
 
 ## Decisiones
 
-1. Entregar primero una PWA ligera: el equipo disponible es Windows y no tiene Xcode. Esto permite validar UX móvil en iPhone sin afirmar que es la app nativa final.
-2. No añadir una API comercial ni claves simuladas; el motor generativo se conecta cuando exista un servidor o proveedor elegido.
-3. Mantener conversación offline para comandos pequeños y recordar preferencias sin enviar audio o texto.
-4. Separar estado de interfaz, almacenamiento y enrutamiento para facilitar el port nativo.
-5. Las acciones sensibles deberán pedir confirmación en una futura app, aunque se automaticen tareas sencillas.
-
-## Privacidad y almacenamiento
-
-`localStorage` conserva datos en texto legible para el perfil del navegador. La futura versión nativa debe migrar a SQLite, usar protección de archivos del sistema y cifrar datos sensibles con una clave protegida por Keychain. La opción de borrar todos los recuerdos elimina solo la memoria de MODIS; el historial puede limpiarse por conversación en una iteración posterior.
+1. Entregar una PWA ligera mientras el desarrollo se realiza desde Windows sin Xcode.
+2. Mantener el modo remoto apagado de inicio, sin proveedor de IA comercial por defecto.
+3. No guardar secretos en el repositorio ni en el almacenamiento persistente del navegador.
+4. Separar comandos deterministas, acciones, memoria, selección de motor y conector para facilitar el port nativo.
+5. No declarar GGUF, razonamiento local generativo, escucha continua ni ejecución de herramientas no implementados.

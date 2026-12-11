@@ -1,38 +1,50 @@
-# MODIS AI — prototipo 0.1.0
+# MODIS AI · prototipo 0.2.0
 
-Primera base funcional, orientada a móvil y preparada para instalarse como web app. Está pensada como Fase 1; todavía no es una app iOS nativa ni un asistente generativo.
+Primera base funcional del asistente MODIS, pensada para móvil y para instalarse como PWA. La carpeta se ha integrado en el repositorio GitHub `rkt20202020/modis-ai`.
 
 ## Ejecutar
 
-Abre `index.html` con un servidor local (por ejemplo, `python -m http.server 8080`) y visita `http://localhost:8080`. El service worker y la instalación como PWA requieren HTTPS o `localhost`. En iPhone, la instalación exige servirla por HTTPS y usar Safari → Compartir → Añadir a pantalla de inicio.
+Abre la carpeta desde un servidor local y visita `http://localhost:8080` (por ejemplo, con `python -m http.server 8080`). Para instalarla en iPhone, publícala en HTTPS y usa Safari → Compartir → Añadir a pantalla de inicio. El service worker almacena el shell para abrir la interfaz sin red después de la primera visita.
 
-## Funciones que sí están implementadas
+## Capacidades implementadas
 
-- Interfaz adaptable a escritorio y teléfono, con paleta oscura y roja basada en la identidad de MODIS.
-- Conversaciones e historial persistentes mediante `localStorage` del navegador.
-- Memoria local: “Recuerda que…”, “¿Qué recuerdas?” y “Olvida…”.
-- Respuestas locales para fecha/hora, saludos, ayuda y cálculos aritméticos sencillos.
-- Ajustes de Wake Word Settings, frases de ejemplo, prueba puntual por voz cuando el navegador lo soporta y restauración de la frase predeterminada.
-- Dictado opcional iniciado por el usuario cuando el navegador ofrece `SpeechRecognition`; síntesis de voz opcional mediante `speechSynthesis`.
-- Shell y módulos de aplicación disponibles sin red tras la primera carga (service worker).
-- Flujo de GitHub Actions listo para publicar el contenido estático en Pages cuando el repositorio esté conectado y configure Pages con GitHub Actions.
+- Interfaz responsive en español con identidad MODIS oscura y roja; panel de historial utilizable también en móvil.
+- Conversaciones persistentes, búsqueda por título y eliminación confirmada.
+- Memoria local categorizada: recordar, capturar el contexto reciente de una conversación, listar, buscar y eliminar.
+- Copia de seguridad JSON con importar/exportar, límite de 5 MB y confirmación antes de reemplazar datos.
+- Acciones locales: crear, listar, completar, reabrir y eliminar tareas.
+- Respuestas offline deterministas para saludos, hora/fecha, aritmética sencilla y capacidades disponibles.
+- Dictado por botón y voz sintetizada opcional en primer plano, según lo que ofrezca el navegador.
+- Ajustes de *Wake Word Settings*, frase personalizada y restauración predeterminada. La prueba por voz es una captura puntual en primer plano; no es una escucha de fondo.
+- Router híbrido: deja comandos sencillos y privados en local; puede dirigir solicitudes complejas a un endpoint HTTPS compatible con OpenAI si el usuario lo configura y activa.
+- Server Connector: solo transmite a ese endpoint los últimos mensajes de la conversación, muestra errores y vuelve a la respuesta local. El token opcional vive solo en la memoria de la pestaña y desaparece al recargar; nunca se persiste ni se incluye en el repositorio. La conexión real depende de que el endpoint permita CORS y sea compatible.
+- Workflow de GitHub Actions en `.github/workflows/pages.yml` para publicar estáticos con Pages.
 
-## Límites deliberados
+## Uso del motor remoto
 
-- La interfaz no integra un modelo de lenguaje. Solicitudes que no cubren las reglas locales reciben una respuesta explícita de capacidad pendiente.
-- `localStorage` no es una bóveda cifrada ni un reemplazo de SQLite + protección del sistema. Evita guardar secretos y recuerda que borrar los datos del navegador elimina la memoria.
-- El dictado web varía según navegador y puede procesar el audio con un proveedor externo. No se inicia al cargar la página ni permanece activo en segundo plano.
-- No existe palabra de activación real todavía: el ajuste guarda la frase; la detección local continua requiere un motor nativo y permisos de iOS.
-- Sin backend, sincronización, integraciones de herramientas ni carga GGUF.
-- El service worker cachea la interfaz, no añade inteligencia que requiera red.
+En Ajustes, introduce la URL base HTTPS (por ejemplo, `https://servidor.example/v1`), el nombre del modelo y, si el servidor lo exige, un token temporal. Activa expresamente el envío remoto y guarda. Cuando una petición se clasifique como compleja, MODIS enviará el mensaje actual y hasta seis interacciones recientes al endpoint configurado. No adjunta el almacén de memoria como contexto independiente; revisa el historial porque una respuesta anterior puede contener datos personales. El test de conexión envía un mensaje inocuo solo al endpoint elegido. La PWA no implementa Keychain y no guarda el token tras recargar.
 
-## Estructura
+## Cómo funciona offline
 
-- `index.html`, `css/styles.css`: interfaz y comportamiento adaptable.
-- `js/app.js`: estado de interfaz y coordinación de módulos.
+Sin una conexión remota habilitada, no se conecta a servicios externos. La interfaz puede responder consultas concretas y usar memoria/tareas, pero **no hay un LLM local, carga GGUF, búsqueda web ni generación de contenido**. Un mensaje que exceda estas funciones recibe una respuesta explícita de límite.
+
+## Seguridad y almacenamiento
+
+Las conversaciones, memoria, tareas y ajustes (excepto el token) se guardan en `localStorage` del navegador, sin cifrar. No guardes contraseñas ni información que requiera cifrado. Importar una copia sustituye los datos y requiere confirmación. Las actualizaciones futuras deberían migrar la memoria a SQLite protegida por el sistema y guardar credenciales nativas en Keychain.
+
+## Pruebas
+
+Ejecuta `node --test tests/router.test.js`. La suite comprueba el router local, memoria, tareas, selección del motor remoto, HTTPS, formato del endpoint y envío del token en el encabezado sin incluirlo en el cuerpo.
+
+## Carpetas
+
+- `index.html`, `css/styles.css`: UI responsive.
+- `js/app.js`: coordinación de conversación y ajustes.
+- `js/router.js`: comandos locales.
+- `js/actions.js`: tareas y acciones locales.
+- `js/hybrid-router.js`: selección local/remota.
+- `js/server-connector.js`: cliente de chat compatible por HTTPS.
 - `js/storage.js`: persistencia local versionada.
-- `js/router.js`: funciones deterministas sin red.
-- `sw.js`, `manifest.webmanifest`: shell instalable y caché sin conexión.
-- `.github/workflows/pages.yml`: despliegue estático futuro.
+- `sw.js`, `manifest.webmanifest`: shell offline e instalación PWA.
+- `tests/`: pruebas unitarias.
 - `docs/`: arquitectura y límites/pliego por fases.
-

@@ -1,1 +1,19 @@
-const KEY="modis-ai.v1";const fresh=()=>({conversations:[],currentId:null,memories:[],settings:{wakePhrase:"Hola, MODIS",wakeEngine:"manual",speakReplies:false}});export function loadState(){try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return s&&typeof s==="object"?{...fresh(),...s,conversations:Array.isArray(s.conversations)?s.conversations:[],memories:Array.isArray(s.memories)?s.memories:[],settings:{...fresh().settings,...s.settings}}:fresh()}catch{return fresh()}}export function saveState(s){localStorage.setItem(KEY,JSON.stringify(s))}export const storageKey=KEY;
+const KEY = "modis-ai.v1";
+const defaults = () => ({ conversations: [], currentId: null, memories: [], tasks: [], settings: { wakePhrase: "Hola, MODIS", wakeEngine: "manual", speakReplies: false, remoteEndpoint: "", remoteModel: "", remoteEnabled: false } });
+export function loadState() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (!stored || typeof stored !== "object") return defaults();
+    return {
+      ...defaults(), ...stored,
+      conversations: Array.isArray(stored.conversations) ? stored.conversations : [],
+      memories: Array.isArray(stored.memories) ? stored.memories : [],
+      tasks: Array.isArray(stored.tasks) ? stored.tasks : [],
+      settings: { ...defaults().settings, ...(stored.settings || {}) }
+    };
+  } catch { return defaults(); }
+}
+export function saveState(state) { localStorage.setItem(KEY, JSON.stringify(state)); }
+export const storageKey = KEY;
+
+
