@@ -1,0 +1,1 @@
+{"name":"MODIS AI","short_name":"MODIS","description":"Asistente personal local del ecosistema MODIS","lang":"es-ES","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#09090b","theme_color":"#09090b","icons":[{"src":"assets/modis-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}

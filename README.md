@@ -36,4 +36,3 @@ Abre `index.html` con un servidor local (por ejemplo, `python -m http.server 808
 - `.github/workflows/pages.yml`: despliegue estático futuro.
 - `docs/`: arquitectura y límites/pliego por fases.
 
-
